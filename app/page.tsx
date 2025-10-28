@@ -1,7 +1,16 @@
 'use client';
-import { useState } from 'react';
+import { useState, CSSProperties } from 'react';
 
-const skills = [
+interface Prediction {
+  role: string;
+  confidence: number;
+}
+
+interface SelectedSkills {
+  [key: string]: number;
+}
+
+const skills: string[] = [
   'Python', 'Java', 'JavaScript', 'SQL', 'Bash',
   'HTML_CSS', 'React', 'NodeJS', 'Django', 'Spring',
   'AWS', 'Docker', 'Kubernetes', 'Linux', 'CI_CD',
@@ -9,19 +18,19 @@ const skills = [
 ];
 
 export default function Home() {
-  const [selectedSkills, setSelectedSkills] = useState({});
-  const [predictions, setPredictions] = useState(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState(null);
+  const [selectedSkills, setSelectedSkills] = useState<SelectedSkills>({});
+  const [predictions, setPredictions] = useState<Prediction[] | null>(null);
+  const [loading, setLoading] = useState<boolean>(false);
+  const [error, setError] = useState<string | null>(null);
 
-  const handleSkillToggle = (skill) => {
+  const handleSkillToggle = (skill: string): void => {
     setSelectedSkills(prev => ({
       ...prev,
       [skill]: prev[skill] ? 0 : 1
     }));
   };
 
-  const handlePredict = async () => {
+  const handlePredict = async (): Promise<void> => {
     setLoading(true);
     setError(null);
     setPredictions(null);
@@ -45,17 +54,17 @@ export default function Home() {
       const data = await response.json();
       setPredictions(data.predictions);
     } catch (err) {
-      setError(err.message);
+      setError(err instanceof Error ? err.message : 'An error occurred');
     } finally {
       setLoading(false);
     }
   };
 
-  const getSelectedCount = () => {
+  const getSelectedCount = (): number => {
     return Object.values(selectedSkills).filter(val => val === 1).length;
   };
 
-  const handleGithubRedirect = () => {
+  const handleGithubRedirect = (): void => {
     window.open('https://github.com/tsrohit99/tech-job-role-prediction-ml', '_blank');
   };
 
@@ -107,7 +116,7 @@ export default function Home() {
         margin: '0 auto', 
         padding: '20px',
         minHeight: '100vh',
-        paddingBottom: '80px' // Added padding for footer
+        paddingBottom: '80px'
       }}>
         {/* Spacer for fixed navbar */}
         <div style={{ height: '80px' }} />

@@ -3,24 +3,61 @@ import * as ort from 'onnxruntime-node';
 import path from 'path';
 import fs from 'fs';
 
+// Type definitions
+interface ModelMetadata {
+  input_shape: number[];
+  job_roles: string[];
+  original_features: string[];
+}
+
+interface FeatureObject {
+  [key: string]: number;
+}
+
+interface Prediction {
+  role: string;
+  confidence: number;
+}
+
+interface PredictionResponse {
+  predictions: Prediction[];
+  topLabel: number;
+  featureCount: number;
+  success: boolean;
+}
+
+interface ErrorResponse {
+  error: string;
+  details: string;
+  success: boolean;
+}
+
+interface HealthCheckResponse {
+  status: string;
+  inputShape: number[];
+  jobRoles: string[];
+  modelInputNames: readonly string[];
+  modelOutputNames: readonly string[];
+  originalFeatures: string[];
+}
+
 // Load model and metadata at startup
 const modelPath = path.join(process.cwd(), 'public', 'model', 'job_role_predictor.onnx');
 const metadataPath = path.join(process.cwd(), 'public', 'model', 'model_metadata.json');
 
-let session = null;
-let metadata = null;
+let session: ort.InferenceSession | null = null;
+let metadata: ModelMetadata | null = null;
 
-async function loadModel() {
-  if (!session) {
+async function loadModel(): Promise<{ session: ort.InferenceSession; metadata: ModelMetadata }> {
+  if (!session || !metadata) {
     try {
       // Read model as buffer
       const modelBuffer = fs.readFileSync(modelPath);
       
-
       session = await ort.InferenceSession.create(modelBuffer);
       
       const metadataFile = fs.readFileSync(metadataPath, 'utf8');
-      metadata = JSON.parse(metadataFile);
+      metadata = JSON.parse(metadataFile) as ModelMetadata;
 
     } catch (error) {
       console.error('Error loading model:', error);
@@ -31,9 +68,9 @@ async function loadModel() {
 }
 
 // Feature engineering function (replicates Python logic)
-function applyFeatureEngineering(inputFeatures, originalFeatures) {
+function applyFeatureEngineering(inputFeatures: number[], originalFeatures: string[]): number[] {
   // Create object for easy access
-  const featureObj = {};
+  const featureObj: FeatureObject = {};
   originalFeatures.forEach((feature, index) => {
     featureObj[feature] = inputFeatures[index];
   });
@@ -63,7 +100,7 @@ function applyFeatureEngineering(inputFeatures, originalFeatures) {
   const variance = inputFeatures.reduce((sum, val) => sum + Math.pow(val - mean, 2), 0) / inputFeatures.length;
 
   // Build final feature array in the same order as training
-  const engineeredFeatures = [
+  const engineeredFeatures: number[] = [
     // Original 20 features
     featureObj.Python || 0,
     featureObj.Java || 0,
@@ -101,7 +138,7 @@ function applyFeatureEngineering(inputFeatures, originalFeatures) {
 }
 
 // Manual scaling function (since we can't use the Python scaler directly)
-function manualScaleFeatures(features) {
+function manualScaleFeatures(features: number[]): number[] {
   // Use StandardScaler-like normalization (z-score)
   const mean = features.reduce((sum, val) => sum + val, 0) / features.length;
   const variance = features.reduce((sum, val) => sum + Math.pow(val - mean, 2), 0) / features.length;
@@ -121,7 +158,7 @@ function manualScaleFeatures(features) {
   return cleanedScaled;
 }
 
-export async function POST(request) {
+export async function POST(request: Request): Promise<NextResponse<PredictionResponse | ErrorResponse>> {
   try {
     const { session, metadata } = await loadModel();
     const body = await request.json();
@@ -130,14 +167,13 @@ export async function POST(request) {
     // Validate input
     if (!features || !Array.isArray(features) || features.length !== 20) {
       return NextResponse.json(
-        { error: 'Invalid input. Expected 20 features.' },
+        { error: 'Invalid input. Expected 20 features.', details: '', success: false },
         { status: 400 }
       );
     }
 
     // Apply feature engineering
     const engineeredFeatures = applyFeatureEngineering(features, metadata.original_features);
-
 
     // Apply scaling
     const scaledFeatures = manualScaleFeatures(engineeredFeatures);
@@ -151,36 +187,29 @@ export async function POST(request) {
     // Create Float32Array
     const inputArray = Float32Array.from(scaledFeatures);
 
-    
     // Create tensor - onnxruntime-node specific
-    const dims = [1, scaledFeatures.length];
+    const dims: number[] = [1, scaledFeatures.length];
     const tensor = new ort.Tensor('float32', inputArray, dims);
-    
-  
     
     // Get input name
     const inputName = session.inputNames[0];
     
     // Prepare feeds
-    const feeds = {};
+    const feeds: Record<string, ort.Tensor> = {};
     feeds[inputName] = tensor;
-    
-
     
     // Run inference
     const results = await session.run(feeds);
-    
     
     // Get both outputs
     const labelOutput = results['label'];
     const probabilitiesOutput = results['probabilities'];
     
-
     // Use probabilities for confidence scores
-    const probabilitiesArray = Array.from(probabilitiesOutput.data);
+    const probabilitiesArray = Array.from(probabilitiesOutput.data as Float32Array);
     
     // Get top 3 predictions
-    const predictions = probabilitiesArray
+    const predictions: Prediction[] = probabilitiesArray
       .map((confidence, index) => ({
         role: metadata.job_roles[index],
         confidence: Math.max(0, Math.min(1, confidence))
@@ -198,23 +227,26 @@ export async function POST(request) {
     }
 
     // Also get the top predicted label for reference
-    const topLabel = labelOutput.data[0];
+    const topLabel = (labelOutput.data as BigInt64Array)[0];
 
     return NextResponse.json({ 
       predictions,
-      topLabel,
+      topLabel: Number(topLabel),
       featureCount: engineeredFeatures.length,
       success: true
     });
     
   } catch (error) {
-    console.error('❌ Prediction error:', error.message);
-    console.error('Error stack:', error.stack);
+    const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+    const errorStack = error instanceof Error ? error.stack : '';
+    
+    console.error('❌ Prediction error:', errorMessage);
+    console.error('Error stack:', errorStack);
     
     return NextResponse.json(
       { 
         error: 'Prediction failed',
-        details: error.message,
+        details: errorMessage,
         success: false
       },
       { status: 500 }
@@ -223,7 +255,7 @@ export async function POST(request) {
 }
 
 // GET endpoint for health check
-export async function GET() {
+export async function GET(): Promise<NextResponse<HealthCheckResponse | ErrorResponse>> {
   try {
     const { session, metadata } = await loadModel();
     return NextResponse.json({ 
@@ -235,8 +267,10 @@ export async function GET() {
       originalFeatures: metadata.original_features
     });
   } catch (error) {
+    const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+    
     return NextResponse.json(
-      { error: 'Model not loaded', details: error.message },
+      { error: 'Model not loaded', details: errorMessage, success: false },
       { status: 500 }
     );
   }

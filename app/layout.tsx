@@ -1,9 +1,16 @@
-export const metadata = {
+import { Metadata } from 'next'
+import { ReactNode } from 'react'
+
+export const metadata: Metadata = {
   title: 'Tech Job Role Predictor',
   description: 'Predict your ideal job role based on your tech skills',
 }
 
-export default function RootLayout({ children }) {
+interface RootLayoutProps {
+  children: ReactNode
+}
+
+export default function RootLayout({ children }: RootLayoutProps) {
   return (
     <html lang="en">
       <body style={{ 
