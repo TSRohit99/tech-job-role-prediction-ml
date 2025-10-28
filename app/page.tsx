@@ -1,4 +1,5 @@
 'use client';
+import axios from 'axios';
 import { useState, CSSProperties } from 'react';
 
 interface Prediction {
@@ -39,19 +40,18 @@ export default function Home() {
       // Prepare features array in correct order
       const features = skills.map(skill => selectedSkills[skill] || 0);
       
-      const response = await fetch('/api/predict', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ features }),
+      const response = await axios.post('/api/predict', {
+        features,
       });
 
-      if (!response.ok) {
+      if (!response.status || response.status !== 200) {
         throw new Error('Prediction failed');
       }
 
-      const data = await response.json();
+
+
+      const data = await response.data;
+      console.log(data)
       setPredictions(data.predictions);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'An error occurred');
