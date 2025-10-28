@@ -29,6 +29,6 @@
     ".next/types/**/*.ts",
     ".next/dev/types/**/*.ts",
     "**/*.mts"
-, "app/page.tsx", "app/layout.tsx", "app/api/predict/route.ts"  ],
+, "app/page.tsx", "app/layout.tsx", "app/api/predict/route.ts", "next.config.ts"  ],
   "exclude": ["node_modules"]
 }

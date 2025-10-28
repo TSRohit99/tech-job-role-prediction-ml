@@ -40,7 +40,7 @@ export default function Home() {
       // Prepare features array in correct order
       const features = skills.map(skill => selectedSkills[skill] || 0);
       
-      const response = await axios.post('/api/predict', {
+      const response = await axios.post('https://tech-job-role-prediction-ml.vercel.app/api/predict', {
         features,
       });
 
