@@ -1,0 +1,116 @@
+{
+  "feature_names": [
+    "Python",
+    "Java",
+    "JavaScript",
+    "SQL",
+    "Bash",
+    "HTML_CSS",
+    "React",
+    "NodeJS",
+    "Django",
+    "Spring",
+    "AWS",
+    "Docker",
+    "Kubernetes",
+    "Linux",
+    "CI_CD",
+    "Pandas",
+    "TensorFlow",
+    "Tableau",
+    "Git",
+    "REST_API",
+    "Web_Dev_Skills",
+    "Cloud_Infra_Skills",
+    "Data_Science_Skills",
+    "Backend_Skills",
+    "Python_SQL_Interaction",
+    "Cloud_Docker_Interaction",
+    "Total_Skills",
+    "Skill_Specialization"
+  ],
+  "original_features": [
+    "Python",
+    "Java",
+    "JavaScript",
+    "SQL",
+    "Bash",
+    "HTML_CSS",
+    "React",
+    "NodeJS",
+    "Django",
+    "Spring",
+    "AWS",
+    "Docker",
+    "Kubernetes",
+    "Linux",
+    "CI_CD",
+    "Pandas",
+    "TensorFlow",
+    "Tableau",
+    "Git",
+    "REST_API"
+  ],
+  "job_roles": [
+    "Backend Developer",
+    "Cloud Engineer",
+    "Data Analyst",
+    "Data Scientist",
+    "DevOps Engineer",
+    "Frontend Developer",
+    "Full Stack Developer",
+    "ML Engineer",
+    "Software Engineer",
+    "Systems Admin"
+  ],
+  "feature_engineering": {
+    "domain_aggregates": {
+      "Web_Dev_Skills": [
+        "JavaScript",
+        "HTML_CSS",
+        "React",
+        "NodeJS"
+      ],
+      "Cloud_Infra_Skills": [
+        "AWS",
+        "Docker",
+        "Kubernetes",
+        "Linux",
+        "CI_CD"
+      ],
+      "Data_Science_Skills": [
+        "Python",
+        "SQL",
+        "Pandas",
+        "TensorFlow",
+        "Tableau"
+      ],
+      "Backend_Skills": [
+        "Python",
+        "Java",
+        "SQL",
+        "Django",
+        "Spring",
+        "REST_API"
+      ]
+    },
+    "interaction_features": {
+      "Python_SQL_Interaction": [
+        "Python",
+        "SQL"
+      ],
+      "Cloud_Docker_Interaction": [
+        "AWS",
+        "Docker"
+      ]
+    },
+    "calculated_features": {
+      "Total_Skills": "sum of all original skills",
+      "Skill_Specialization": "variance of skills"
+    }
+  },
+  "input_shape": 28,
+  "model_accuracy": 0.863,
+  "model_type": "LogisticRegression",
+  "onnx_opset": 13
+}
