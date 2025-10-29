@@ -179,8 +179,59 @@ export default function Home() {
   const getSelectedCount = (): number => Object.values(selectedSkills).filter(v => v === 1).length;
 
   if (loadingModel) {
-    return <div style={{ padding: '2rem', textAlign: 'center' }}>Loading model...</div>;
+    return (
+      <>
+        <style>{`
+          @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+          }
+        `}</style>
+        
+        <div style={{
+          height: '100vh',
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: '20px',
+          background: 'white'
+        }}>
+          <div style={{
+            width: '40px',
+            height: '40px',
+            border: '3px solid #f3f3f3',
+            borderTop: '3px solid black',
+            borderRadius: '50%',
+            animation: 'spin 1s linear infinite'
+          }} />
+          <div style={{
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            gap: '8px'
+          }}>
+            <h2 style={{ 
+              margin: 0,
+              fontSize: '1.5rem',
+              fontWeight: 'bold'
+            }}>
+              Loading Model
+            </h2>
+            <p style={{
+              margin: 0,
+              color: '#666',
+              fontSize: '0.9rem'
+            }}>
+              Please wait while we initialize the AI model...
+            </p>
+          </div>
+        </div>
+      </>
+    );
   }
+  
+  
 
   return (
     <>
